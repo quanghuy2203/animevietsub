@@ -20,10 +20,11 @@
 		000000000000000000000050 = {isa = PBXProject; buildConfigurationList = 000000000000000000000052; compatibilityVersion = "Xcode 14.0"; mainGroup = 000000000000000000000011; productRefGroup = 000000000000000000000011; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000040);};
 		000000000000000000000051 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000061,000000000000000000000062); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
 		000000000000000000000052 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000063,000000000000000000000064); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
-		000000000000000000000061 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = com.example.AnimeVietPlayer; INFOPLIST_FILE = Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; SDKROOT = iphoneos; TARGETED_DEVICE_FAMILY = "1,2";};};
-		000000000000000000000062 = {isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = com.example.AnimeVietPlayer; INFOPLIST_FILE = Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; SDKROOT = iphoneos; TARGETED_DEVICE_FAMILY = "1,2";};};
-		000000000000000000000063 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0;};};
-		000000000000000000000064 = {isa = XCBuildConfiguration; name = Release; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0;};};
+		000000000000000000000061 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = com.example.AnimeVietPlayer; PRODUCT_NAME = AnimeVietPlayer; INFOPLIST_FILE = Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; SDKROOT = iphoneos; TARGETED_DEVICE_FAMILY = "1,2";};};
+		000000000000000000000062 = {isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_BUNDLE_IDENTIFIER = com.example.AnimeVietPlayer; PRODUCT_NAME = AnimeVietPlayer; INFOPLIST_FILE = Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; SDKROOT = iphoneos; TARGETED_DEVICE_FAMILY = "1,2";};};
+		000000000000000000000063 = {isa = XCBuildConfiguration; name = Debug; buildSettings = {PRODUCT_NAME = AnimeVietPlayer; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0;};};
+		000000000000000000000064 = {isa = XCBuildConfiguration; name = Release; buildSettings = {PRODUCT_NAME = AnimeVietPlayer; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0;};};
 	};
 	rootObject = 000000000000000000000050;
 }
+
