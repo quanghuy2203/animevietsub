@@ -29,7 +29,7 @@ struct SearchResponse: Codable { let results: [Anime] }
     }
 }
 
-struct ContentView: View {
+private struct AnimeVietSubView: View {
     @StateObject private var store = AnimeStore()
     var body: some View { TabView { NavigationStack { ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 16) { ForEach(store.items) { anime in NavigationLink { DetailView(anime: anime) } label: { AnimeCard(anime: anime) } } }.padding() }.refreshable { if store.query.isEmpty { await store.load() } else { await store.search() } }.navigationTitle("AnimeVietPlayer").searchable(text: $store.query, prompt: "Tìm anime").onSubmit(of: .search) { Task { await store.search() } }.task { if store.items.isEmpty { await store.load() } }.overlay { if store.loading { ProgressView() }; if let error = store.error { Text(error).foregroundStyle(.secondary).padding(.top, 80) } } }.tabItem { Label("Trang chủ", systemImage: "house") }; Text("Yêu thích sẽ được thêm sau").tabItem { Label("Yêu thích", systemImage: "heart") } }.tint(.pink) }
 }
@@ -178,5 +178,179 @@ private struct EpisodePlayer: View {
             }
         }
         .onDisappear { player?.pause() }
+    }
+}
+
+
+struct ContentView: View {
+    @AppStorage("catalogSource") private var source = "KKPhim"
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Nguồn phim", selection: $source) {
+                Text("KKPhim").tag("KKPhim")
+                Text("AnimeVietSub").tag("AnimeVietSub")
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+            if source == "KKPhim" {
+                KKCatalogView()
+            } else {
+                AnimeVietSubView()
+            }
+        }
+    }
+}
+
+private struct KKCatalog: Decodable {
+    struct Page: Decodable {
+        let items: [Film]
+        let APP_DOMAIN_CDN_IMAGE: String?
+    }
+    struct Film: Decodable, Identifiable {
+        let slug: String
+        let name: String
+        let poster_url: String?
+        var id: String { slug }
+    }
+    let data: Page
+}
+
+private struct KKDetail: Decodable {
+    struct Server: Decodable {
+        let server_name: String
+        let server_data: [Episode]
+    }
+    struct Episode: Decodable {
+        let name: String
+        let link_m3u8: URL?
+    }
+    let episodes: [Server]
+}
+
+private func kkGet<T: Decodable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
+    var url = URLComponents()
+    url.scheme = "https"
+    url.host = "phimapi.com"
+    url.path = path
+    url.queryItems = query.isEmpty ? nil : query
+    guard let address = url.url else { throw StreamError.invalid }
+    let (data, response) = try await URLSession.shared.data(from: address)
+    guard let http = response as? HTTPURLResponse else { throw StreamError.invalid }
+    guard (200..<300).contains(http.statusCode) else { throw StreamError.http(http.statusCode) }
+    return try JSONDecoder().decode(T.self, from: data)
+}
+
+private struct KKCatalogView: View {
+    @State private var page: KKCatalog.Page?
+    @State private var query = ""
+    @State private var search = ""
+    @State private var failed = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if failed { Text("Không tải được KKPhim. Kéo xuống để thử lại.") }
+                if let page {
+                    ForEach(page.items) { film in
+                        NavigationLink {
+                            KKDetailView(film: film)
+                        } label: {
+                            HStack {
+                                AsyncImage(url: poster(for: film, in: page)) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: { Color.gray.opacity(0.2) }
+                                .frame(width: 48, height: 68)
+                                .clipped()
+                                Text(film.name)
+                            }
+                        }
+                    }
+                    if page.items.isEmpty { Text("Không tìm thấy phim.") }
+                } else if !failed {
+                    ProgressView("Đang tải phim")
+                }
+            }
+            .navigationTitle("Anime & hoạt hình")
+            .searchable(text: $query, prompt: "Tìm trên KKPhim")
+            .onSubmit(of: .search) { search = query.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .onChange(of: query) { if $0.isEmpty { search = "" } }
+            .task(id: search) { await load() }
+            .refreshable { await load() }
+        }
+    }
+
+    private func poster(for film: KKCatalog.Film, in page: KKCatalog.Page) -> URL? {
+        guard let poster = film.poster_url, !poster.isEmpty else { return nil }
+        if let url = URL(string: poster), url.scheme == "https" { return url }
+        guard let base = page.APP_DOMAIN_CDN_IMAGE.flatMap(URL.init(string:)) else { return nil }
+        return base.appendingPathComponent("uploads/movies").appendingPathComponent(poster)
+    }
+
+    private func load() async {
+        let term = search
+        failed = false
+        do {
+            let path = term.isEmpty ? "/v1/api/danh-sach/hoat-hinh" : "/v1/api/tim-kiem"
+            let params = term.isEmpty ? [] : [URLQueryItem(name: "keyword", value: term)]
+            let result: KKCatalog = try await kkGet(path, query: params)
+            if !Task.isCancelled && term == search { page = result.data }
+        } catch {
+            if !Task.isCancelled && term == search { failed = true }
+        }
+    }
+}
+
+private struct KKDetailView: View {
+    let film: KKCatalog.Film
+    @State private var detail: KKDetail?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    var body: some View {
+        List {
+            if failed {
+                Button("Không tải được tập. Thử lại") { attempt += 1 }
+            } else if let detail {
+                ForEach(detail.episodes.indices, id: \.self) { i in
+                    let server = detail.episodes[i]
+                    Section(server.server_name) {
+                        ForEach(server.server_data.indices, id: \.self) { j in
+                            let episode = server.server_data[j]
+                            if let url = episode.link_m3u8, url.scheme == "https", url.host != nil {
+                                NavigationLink(episode.name) { KKPlayerView(url: url) }
+                            } else {
+                                Text("\(episode.name) · Không có HLS")
+                            }
+                        }
+                    }
+                }
+                if detail.episodes.isEmpty { Text("Chưa có tập.") }
+            } else {
+                ProgressView("Đang tải tập")
+            }
+        }
+        .navigationTitle(film.name)
+        .task(id: attempt) {
+            failed = false
+            do { detail = try await kkGet("/phim/\(film.slug)") }
+            catch { if !Task.isCancelled { failed = true } }
+        }
+    }
+}
+
+private struct KKPlayerView: View {
+    let url: URL
+    @State private var player: AVPlayer?
+
+    var body: some View {
+        VideoPlayer(player: player)
+            .background(Color.black)
+            .task {
+                let activePlayer = AVPlayer(url: url)
+                player = activePlayer
+                activePlayer.play()
+            }
+            .onDisappear { player?.pause() }
     }
 }
