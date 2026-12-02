@@ -5,15 +5,13 @@ on:
     branches: [ main ]
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build unsigned app archive
         run: |
-          xcodebuild -project AnimeVietPlayer/AnimeVietPlayer.xcodeproj \
-            -scheme AnimeVietPlayer -configuration Release \
-            -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          xcodebuild -project AnimeVietPlayer/AnimeVietPlayer.xcodeproj             -scheme AnimeVietPlayer -configuration Release             -sdk iphoneos -derivedDataPath build             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Package IPA artifact
         run: |
           mkdir -p Payload
