@@ -3,7 +3,7 @@ import AVKit
 
 private let apiBase = URL(string: "https://api.animapper.net/api/v1")!
 
-struct Anime: Codable, Identifiable { let id: Int; let titles: [String: String]; let images: Images; let status: String?; let format: String?; var catalogOnly: Bool? = nil; var title: String { titles["vi"] ?? titles["en"] ?? titles["ja"] ?? "Không có tiêu đề" } }
+struct Anime: Codable, Identifiable { let id: Int; let titles: [String: String]; let images: Images; let status: String?; let format: String?; var title: String { titles["vi"] ?? titles["en"] ?? titles["ja"] ?? "Không có tiêu đề" } }
 struct Images: Codable { let coverLg: String?; let coverMd: String?; let bannerUrl: String? }
 struct SearchResponse: Codable { let results: [Anime] }
 
@@ -22,43 +22,11 @@ struct SearchResponse: Codable { let results: [Anime] }
             items = try JSONDecoder().decode(SearchResponse.self, from: data).results
             error = nil
         } catch {
-            guard !Task.isCancelled else { return }
-            do {
-                let title = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                    .queryItems?.first(where: { $0.name == "title" })?.value ?? ""
-                var fallback = URLComponents(string: title.isEmpty
-                    ? "https://api.jikan.moe/v4/top/anime" : "https://api.jikan.moe/v4/anime")!
-                fallback.queryItems = [URLQueryItem(name: "limit", value: "24")]
-                if !title.isEmpty { fallback.queryItems?.append(URLQueryItem(name: "q", value: title)) }
-                let (data, response) = try await URLSession.shared.data(from: fallback.url!)
-                guard let http = response as? HTTPURLResponse else { throw StreamError.invalid }
-                guard (200..<300).contains(http.statusCode) else { throw StreamError.http(http.statusCode) }
-                items = try JSONDecoder().decode(FallbackCatalog.self, from: data).data.map { entry in
-                    Anime(id: entry.mal_id, titles: ["en": entry.title],
-                          images: Images(coverLg: entry.images?.jpg?.large_image_url, coverMd: nil, bannerUrl: nil),
-                          status: nil, format: entry.type, catalogOnly: true)
-                }
-                self.error = nil
-            } catch {
-                if !Task.isCancelled { self.error = "Không tải được danh mục. Kéo xuống để thử lại." }
+            if !Task.isCancelled {
+                self.error = "Không kết nối được nguồn AnimeVietSub. Kéo xuống để thử lại."
             }
         }
     }
-
-}
-
-private struct FallbackCatalog: Decodable {
-    struct Entry: Decodable {
-        struct Artwork: Decodable {
-            struct JPG: Decodable { let large_image_url: String? }
-            let jpg: JPG?
-        }
-        let mal_id: Int
-        let title: String
-        let images: Artwork?
-        let type: String?
-    }
-    let data: [Entry]
 }
 
 struct ContentView: View {
@@ -133,9 +101,7 @@ struct DetailView: View {
                 AnimeCard(anime: anime)
             }
             Section("Tập phim • AnimeVietSub") {
-                if anime.catalogOnly == true {
-                    Text("Đang dùng danh mục dự phòng. Nguồn tập AnimeVietSub tạm thời không truy cập được.")
-                } else if let error {
+                if let error {
                     Text(error).foregroundStyle(.secondary)
                     Button("Thử lại") { attempt += 1 }
                 } else if let episodes {
@@ -152,7 +118,6 @@ struct DetailView: View {
         .navigationTitle(anime.title)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: attempt) {
-            guard anime.catalogOnly != true else { return }
             error = nil
             do {
                 let response: EpisodeResponse = try await fetch("stream/episodes", parameters: [
