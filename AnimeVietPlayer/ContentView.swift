@@ -12,7 +12,7 @@ struct SearchResponse: Codable { let results: [Anime] }
     func load() async { await request(makeURL([("mediaType", "ANIME"), ("sortBy", "POPULARITY"), ("sortOrder", "DESC"), ("limit", "24")])) }
     func search() async { await request(makeURL([("title", query), ("mediaType", "ANIME"), ("limit", "24")])) }
     private func makeURL(_ values: [(String, String)]) -> URL { var c = URLComponents(url: apiBase.appendingPathComponent("search"), resolvingAgainstBaseURL: false)!; c.queryItems = values.map { URLQueryItem(name: $0.0, value: $0.1) }; return c.url! }
-    private func request(_ url: URL) async { loading = true; defer { loading = false }; do { let (data, _) = try await URLSession.shared.data(from: url); items = try JSONDecoder().decode(SearchResponse.self, from: data).results; error = nil } catch { error = "Không tải được dữ liệu: \(error.localizedDescription)" } }
+    private func request(_ url: URL) async { loading = true; defer { loading = false }; do { let (data, _) = try await URLSession.shared.data(from: url); items = try JSONDecoder().decode(SearchResponse.self, from: data).results; error = nil } catch let requestError { self.error = "Không tải được dữ liệu: \(requestError.localizedDescription)" } }
 }
 
 struct ContentView: View {
