@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 180" role="img" aria-labelledby="title desc">
+<title>AnimeVietSub</title><desc>AnimeVietSub wordmark</desc>
+<rect width="640" height="180" rx="36" fill="#121212"/>
+<circle cx="92" cy="90" r="58" fill="#e52b43"/>
+<path d="M56 119 78 61h28l22 58h-19l-5-15H79l-5 15H56Zm28-31h16l-8-24-8 24Z" fill="#fff"/>
+<text x="170" y="112" font-family="Arial,Helvetica,sans-serif" font-size="56" font-weight="700" fill="#fff">Anime<tspan fill="#e52b43">VietSub</tspan></text>
+</svg>
